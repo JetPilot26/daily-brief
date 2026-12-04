@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 export function getEmailConfig(env = process.env) {
   return {
     sender: env.SMTP_EMAIL?.trim() ?? "",
+    senderName: env.SMTP_SENDER_NAME?.trim() ?? "",
     appPassword: env.SMTP_APP_PASSWORD?.replace(/\s/g, "") ?? "",
     recipient: env.DAILY_EMAIL_TO?.trim() || "ka4life04@yahoo.com"
   };
@@ -44,8 +45,10 @@ export async function sendDailyTip(content, { config = getEmailConfig(), createT
     auth: { user: config.sender, pass: config.appPassword }
   });
 
+  const from = config.senderName ? `"${config.senderName}" <${config.sender}>` : config.sender;
+
   return transport.sendMail({
-    from: config.sender,
+    from,
     to: config.recipient,
     subject,
     text,

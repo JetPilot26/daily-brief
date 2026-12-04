@@ -48,6 +48,17 @@ test("sends a formatted HTML daily brief with its matching plain-text alternativ
   assert.equal(message.html, content.html);
 });
 
+test("uses sender name in from field when provided", async () => {
+  let message;
+  const configWithName = { ...config, senderName: "Daily Brief Bot" };
+  await sendDailyTip("Test tip", {
+    config: configWithName,
+    createTransport: () => ({ async sendMail(mail) { message = mail; return { messageId: "test-id" }; } })
+  });
+
+  assert.equal(message.from, '"Daily Brief Bot" <ka3life04@gmail.com>');
+});
+
 test("rejects missing SMTP credentials before creating a transport", async () => {
   let transportCreated = false;
   await assert.rejects(
@@ -66,7 +77,22 @@ test("loads sender credentials and recipient from environment variables", () => 
     DAILY_EMAIL_TO: "recipient@yahoo.com"
   }), {
     sender: "sender@gmail.com",
+    senderName: "",
     appPassword: "abcdefghijklmnop",
+    recipient: "recipient@yahoo.com"
+  });
+});
+
+test("loads sender name from environment variable", () => {
+  assert.deepEqual(getEmailConfig({
+    SMTP_EMAIL: "sender@gmail.com",
+    SMTP_SENDER_NAME: "  My Daily Brief  ",
+    SMTP_APP_PASSWORD: "password",
+    DAILY_EMAIL_TO: "recipient@yahoo.com"
+  }), {
+    sender: "sender@gmail.com",
+    senderName: "My Daily Brief",
+    appPassword: "password",
     recipient: "recipient@yahoo.com"
   });
 });

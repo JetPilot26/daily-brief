@@ -34,6 +34,7 @@ OPENAI_MODEL=gpt-4.1-mini
 
 # Gmail SMTP (required for email)
 SMTP_EMAIL=your_email@gmail.com
+SMTP_SENDER_NAME=Daily Brief
 SMTP_APP_PASSWORD=your_16_char_app_password
 DAILY_EMAIL_TO=recipient@example.com
 ```
