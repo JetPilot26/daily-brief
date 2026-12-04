@@ -2,18 +2,28 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runDaily } from "../src/daily.js";
 
+const mockHealthTip = {
+  mainTip: "Generated tip",
+  exercises: ["Exercise 1", "Exercise 2"],
+  nutritionTip: "Eat protein",
+  recipe: { name: "Test Recipe", url: "https://example.com/recipe" }
+};
+
+const mockHealthNews = { items: [], error: false };
+
 test("emails a generated daily tip only when email delivery is requested", async () => {
   const sent = [];
   const output = [];
   const tip = await runDaily({
     emailDelivery: true,
-    generate: async () => "Generated tip",
+    generate: async () => mockHealthTip,
     loadNews: async () => ({ ai: [], aiError: false, stocks: {}, stockErrors: {} }),
+    loadHealthNews: async () => mockHealthNews,
     deliver: async value => sent.push(value),
     logger: { log: value => output.push(value) }
   });
 
-  assert.equal(tip, "Generated tip");
+  assert.deepEqual(tip, mockHealthTip);
   assert.equal(sent.length, 1);
   assert.ok(sent[0].subject);
   assert.ok(sent[0].text);
@@ -27,7 +37,7 @@ test("includes recent news in the email brief before delivery", async () => {
   let newsRequested = false;
   await runDaily({
     emailDelivery: true,
-    generate: async () => "Walk after dinner.",
+    generate: async () => mockHealthTip,
     loadNews: async () => {
       newsRequested = true;
       return {
@@ -37,6 +47,7 @@ test("includes recent news in the email brief before delivery", async () => {
         stockErrors: {}
       };
     },
+    loadHealthNews: async () => mockHealthNews,
     deliver: async content => { delivered = content; },
     logger: { log() {} }
   });
@@ -52,11 +63,12 @@ test("prints the tip without sending email in default mode", async () => {
   const sent = [];
   const output = [];
   await runDaily({
-    generate: async () => "Generated tip",
+    generate: async () => mockHealthTip,
+    loadHealthNews: async () => mockHealthNews,
     deliver: async value => sent.push(value),
     logger: { log: value => output.push(value) }
   });
 
   assert.deepEqual(sent, []);
-  assert.ok(output.some(line => line === "Generated tip"));
+  assert.ok(output.some(line => line && line.includes("Generated tip")));
 });
