@@ -126,7 +126,21 @@ function renderHealthNewsHtml(healthNews) {
   return rows.join("");
 }
 
-export function renderDailyEmail({ healthTip, healthNews = {}, aiNews = [], aiError = false, stockNews = {}, stockErrors = {}, now = new Date() }) {
+function renderStockTicker(ticker, priceData) {
+  if (!priceData || priceData.error) {
+    return { bg: "#e8f3ee", color: "#245b48", changeText: "" };
+  }
+  const isUp = priceData.isUp !== false;
+  const changePct = typeof priceData.changePercent === "number" ? priceData.changePercent.toFixed(2) : "0.00";
+  const changeSign = isUp ? "+" : "";
+  if (isUp) {
+    return { bg: "#e8f5e9", color: "#2e7d32", changeText: " " + changeSign + changePct + "%" };
+  } else {
+    return { bg: "#fbe9e7", color: "#c62828", changeText: " " + changeSign + changePct + "%" };
+  }
+}
+
+export function renderDailyEmail({ healthTip, healthNews = {}, aiNews = [], aiError = false, stockNews = {}, stockErrors = {}, stockPrices = {}, now = new Date() }) {
   const healthTipText = renderHealthTipText(healthTip);
   const healthNewsText = renderHealthNewsText(healthNews);
   const healthTipHtml = renderHealthTipHtml(healthTip);
@@ -154,6 +168,9 @@ export function renderDailyEmail({ healthTip, healthNews = {}, aiNews = [], aiEr
   for (let i = 0; i < STOCK_TICKERS.length; i++) {
     const ticker = STOCK_TICKERS[i];
     const items = normalizeItems(stockNews[ticker]);
+    const priceData = stockPrices[ticker];
+    const tickerStyle = renderStockTicker(ticker, priceData);
+    const changeText = tickerStyle.changeText;
     if (stockErrors[ticker]) {
       textLines.push(`${ticker} — News feed temporarily unavailable.`);
       stockHtml.push(`<tr><td style="padding:8px 14px;color:#667085;"><strong>${ticker}</strong> — News feed temporarily unavailable.</td></tr>`);
@@ -167,10 +184,10 @@ export function renderDailyEmail({ healthTip, healthNews = {}, aiNews = [], aiEr
       const source = oneLine(item.source, "Source unavailable");
       const time = publishedLabel(item.publishedAt);
       const link = safeLink(item.link);
-      textLines.push(`${ticker} — ${title}`, `   ${summary}`, `   ${source} · ${time}${link ? ` · ${link}` : ""}`);
+      textLines.push(`${ticker}${changeText} — ${title}`, `   ${summary}`, `   ${source} · ${time}${link ? ` · ${link}` : ""}`);
       const linkedTitle = link ? `<a href="${escapeHtml(link)}" style="color:#143a66;text-decoration:none;">${escapeHtml(title)}</a>` : escapeHtml(title);
       const linkedSource = link ? `<a href="${escapeHtml(link)}" style="color:#35685a;text-decoration:underline;">${escapeHtml(source)}</a>` : escapeHtml(source);
-      stockHtml.push(`<tr><td style="padding:10px 14px 2px;font-size:13px;font-weight:700;color:#16324f;"><span style="display:inline-block;background:#e8f3ee;color:#245b48;border-radius:10px;padding:2px 7px;">${ticker}</span> ${linkedTitle}</td></tr><tr><td style="padding:2px 14px;color:#344054;font-size:12px;">${escapeHtml(summary)}</td></tr><tr><td style="padding:2px 14px 10px;color:#667085;font-size:11px;">${linkedSource} · ${escapeHtml(time)}</td></tr>`);
+      stockHtml.push(`<tr><td style="padding:10px 14px 2px;font-size:13px;font-weight:700;color:#16324f;"><span style="display:inline-block;background:${tickerStyle.bg};color:${tickerStyle.color};border-radius:10px;padding:2px 7px;">${ticker}${changeText}</span> ${linkedTitle}</td></tr><tr><td style="padding:2px 14px;color:#344054;font-size:12px;">${escapeHtml(summary)}</td></tr><tr><td style="padding:2px 14px 10px;color:#667085;font-size:11px;">${linkedSource} · ${escapeHtml(time)}</td></tr>`);
     }
     if (i < STOCK_TICKERS.length - 1) {
       textLines.push("");

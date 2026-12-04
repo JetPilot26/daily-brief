@@ -11,6 +11,11 @@ const mockHealthTip = {
 
 const mockHealthNews = { items: [], error: false };
 
+const mockStockPrices = {
+  ADM: { price: 100, previousClose: 99, change: 1, changePercent: 1.01, isUp: true },
+  AMCR: { price: 50, previousClose: 51, change: -1, changePercent: -1.96, isUp: false }
+};
+
 test("emails a generated daily tip only when email delivery is requested", async () => {
   const sent = [];
   const output = [];
@@ -19,6 +24,7 @@ test("emails a generated daily tip only when email delivery is requested", async
     generate: async () => mockHealthTip,
     loadNews: async () => ({ ai: [], aiError: false, stocks: {}, stockErrors: {} }),
     loadHealthNews: async () => mockHealthNews,
+    loadStockPrices: async () => mockStockPrices,
     deliver: async value => sent.push(value),
     logger: { log: value => output.push(value) }
   });
@@ -48,6 +54,7 @@ test("includes recent news in the email brief before delivery", async () => {
       };
     },
     loadHealthNews: async () => mockHealthNews,
+    loadStockPrices: async () => mockStockPrices,
     deliver: async content => { delivered = content; },
     logger: { log() {} }
   });
@@ -55,7 +62,7 @@ test("includes recent news in the email brief before delivery", async () => {
   assert.equal(newsRequested, true);
   assert.match(delivered.subject, /Health, AI & Markets/);
   assert.match(delivered.text, /New AI release/);
-  assert.match(delivered.text, /ADM — ADM update/);
+  assert.match(delivered.text, /ADM \+1\.01% — ADM update/);
   assert.match(delivered.html, /Daily Brief/);
 });
 
@@ -65,6 +72,7 @@ test("prints the tip without sending email in default mode", async () => {
   await runDaily({
     generate: async () => mockHealthTip,
     loadHealthNews: async () => mockHealthNews,
+    loadStockPrices: async () => mockStockPrices,
     deliver: async value => sent.push(value),
     logger: { log: value => output.push(value) }
   });

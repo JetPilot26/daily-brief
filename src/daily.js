@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import { sendDailyTip } from "./sender.js";
 import { fetchDailyNews } from "./news.js";
 import { fetchHealthNews } from "./health-news.js";
+import { fetchStockPrices } from "./stock-prices.js";
 import { renderDailyEmail } from "./render.js";
 
 dotenv.config();
@@ -40,14 +41,15 @@ Focus on: resistance training, protein timing, anti-inflammatory foods, sleep, s
   return parsed;
 }
 
-export async function runDaily({ emailDelivery = false, generate = generateHealthTip, deliver = sendDailyTip, logger = console, loadNews = fetchDailyNews, loadHealthNews = fetchHealthNews } = {}) {
+export async function runDaily({ emailDelivery = false, generate = generateHealthTip, deliver = sendDailyTip, logger = console, loadNews = fetchDailyNews, loadHealthNews = fetchHealthNews, loadStockPrices = fetchStockPrices } = {}) {
   const healthTip = await generate();
   const healthNews = await loadHealthNews();
 
   if (emailDelivery) {
     const now = new Date();
     const news = await loadNews({ now });
-    const email = renderDailyEmail({ healthTip, healthNews, aiNews: news.ai, aiError: news.aiError, stockNews: news.stocks, stockErrors: news.stockErrors, now });
+    const stockPrices = await loadStockPrices();
+    const email = renderDailyEmail({ healthTip, healthNews, aiNews: news.ai, aiError: news.aiError, stockNews: news.stocks, stockErrors: news.stockErrors, stockPrices, now });
     await deliver(email);
     logger.log("Daily brief emailed successfully.");
   } else {
